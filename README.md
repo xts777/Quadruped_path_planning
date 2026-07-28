@@ -53,7 +53,7 @@ The primary benchmark execution entry point:
 ### 2. `plot_benchmark_summary.py`
 Reads the latest benchmark CSV summary and outputs publication-ready comparison charts (`outputs/benchmark_summary_charts.png`):
 * **Average Execution Time Comparison**
-* **Average Path Cost Comparison** (highlights Theta* shortcut efficiency)
+* **Average Path Cost Comparison**
 * **Execution Time per Heuristic**
 * **Cost vs Execution Time Trade-off Scatter Plot**
 
@@ -65,7 +65,7 @@ Reads the latest benchmark CSV summary and outputs publication-ready comparison 
 | Planner | Description |
 |---|---|
 | **A\*** (`AStarPlanner`) | Standard 8-connected grid search algorithm. |
-| **Theta\*** (`ThetaStarPlanner`) | Any-Angle path planner using Line-of-Sight (LoS) checks to form **straight-line shortcuts** skipping intermediate grid points. |
+| **Theta\*** (`ThetaStarPlanner`) | Path planner using Line-of-Sight checks to form **straight-line shortcuts** skipping intermediate grid points. |
 | **Bidirectional A\*** (`BidirectionalAStarPlanner`) | Simultaneous search from both start and goal nodes until frontiers meet. |
 
 ### Heuristics (`planners/heuristics.py`)
