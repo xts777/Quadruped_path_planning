@@ -1,4 +1,14 @@
 __pycache__/
 .venv/
-
 outputs/
+
+# Private Report files (Not tracked by Git)
+report/
+*.tex
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

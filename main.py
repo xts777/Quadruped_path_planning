@@ -206,8 +206,8 @@ def main():
     )
 
     if paths_to_plot:
-        print(f"\nDisplaying 3D plot for case '{target_case}' ({len(paths_to_plot)} paths)...")
-        plot_terrain_with_paths(terrain, paths_to_plot)
+        print(f"\nDisplaying and saving 3D plot for case '{target_case}' ({len(paths_to_plot)} paths)...")
+        plot_terrain_with_paths(terrain, paths_to_plot, save_path="outputs/3d_path_comparison.png")
     else:
         print("Path Not Found for plotting.")
 

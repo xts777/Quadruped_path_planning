@@ -121,7 +121,7 @@ Execute the multi-planner multi-heuristic benchmark suite:
 python main.py
 ```
 * Results are saved as timestamped CSV files in `outputs/`.
-* A 3D interactive plot window displays the generated paths on the terrain.
+* A 3D top-down perspective plot displays the generated paths and automatically saves `outputs/3d_path_comparison.png`.
 
 ### 2. Generate Summary Comparison Charts
 Produce 2x2 comparison figures from the benchmark results:
@@ -136,4 +136,5 @@ python plot_benchmark_summary.py
 
 * `planner_benchmark_summary_YYYYMMDD_HHMMSS.csv`: Metrics including execution time, path cost, step count, and success status for each combination.
 * `planner_benchmark_paths_YYYYMMDD_HHMMSS.csv`: Full step-by-step $(x, y)$ path coordinates for all benchmark runs.
-* `benchmark_summary_charts.png`: 2x2 aggregated comparison figure.
+* `3d_path_comparison.png`: High-resolution 3D visualization of comparing paths on the terrain (top-down perspective).
+* `benchmark_summary_charts.png`: 2x2 aggregated performance comparison figures.
