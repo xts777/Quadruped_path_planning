@@ -21,20 +21,6 @@ class Heuristic(ABC):
         """
 
 
-class ZeroHeuristic(Heuristic):
-    """
-    Degenerates A* into Dijkstra's algorithm.
-    """
-
-    def estimate(
-        self,
-        current: tuple[float, float],
-        goal: tuple[float, float],
-        evaluator: PathEvaluator
-    ) -> float:
-        return 0.0
-
-
 class EuclideanHeuristic(Heuristic):
     """
     Uses straight-line distance as the estimate.
@@ -108,8 +94,6 @@ def create_heuristic(name: str | None) -> Heuristic:
     """
     normalized = "octile" if name is None else name.strip().lower()
 
-    if normalized in {"zero", "dijkstra"}:
-        return ZeroHeuristic()
     if normalized in {"euclidean", "l2"}:
         return EuclideanHeuristic()
     if normalized in {"manhattan", "l1"}:

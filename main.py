@@ -110,7 +110,6 @@ def main():
     goal_pos = (45.0, 45.0)
 
     heuristic_names = [
-        "zero",
         "manhattan",
         "euclidean",
         "octile",

@@ -5,5 +5,4 @@ from planners.heuristics import (
 	OctileHeuristic,
 	EuclideanHeuristic,
 	WeightedEuclideanHeuristic,
-	ZeroHeuristic,
 )
