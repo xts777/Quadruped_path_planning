@@ -85,7 +85,7 @@ class WeightedEuclideanHeuristic(Heuristic):
         evaluator: PathEvaluator
     ) -> float:
         dist = math.hypot(goal[0] - current[0], goal[1] - current[1])
-        return self.scale * dist
+        return self.scale * evaluator.cost_weight.w_dist * dist
 
 
 class ZeroHeuristic(Heuristic):
