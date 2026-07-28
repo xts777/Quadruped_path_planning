@@ -2,13 +2,19 @@
 
 A 2D/3D path planning and benchmarking framework designed for quadruped robots operating on 3D rough terrain environments.
 
+> **Note:** This project models global path planning by treating the quadruped robot as a point-mass Center of Mass (CoM).
+
 ---
 
 ## 📌 Project Overview
 
-This repository evaluates path planning algorithms on a 3D elevation map (`TerrainMap`). It incorporates physical and kinematic constraints of quadruped robots (max stride, max step height, max slope gradient) along with a multi-objective cost function accounting for distance, energy consumption, and slope risk.
+Key components and techniques used in this project:
 
-It features comprehensive benchmarks comparing multiple search algorithms (**A***, **Theta***, **Bidirectional A***) paired with various heuristic functions (**Dijkstra**, **Manhattan**, **Euclidean**, **Octile**, **Weighted Euclidean**).
+* **Terrain Model:** 3D elevation map generated using Perlin noise (`TerrainMap`).
+* **Evaluation & Constraints:** Multi-objective cost function (distance, energy, slope risk) and robot motion constraints (max stride, step height, slope gradient).
+* **Search Algorithms:** A*, Theta* (Any-Angle shortcut planning), and Bidirectional A*.
+* **Heuristics:** Dijkstra, Manhattan ($L_1$), Euclidean ($L_2$), Octile, and Weighted Euclidean.
+* **Visualization & Analytics:** 3D terrain path renderer and 2x2 benchmark summary charts using `matplotlib` and `pandas`.
 
 ---
 

@@ -53,21 +53,22 @@ def plot_summary_charts(csv_path: str, save_path: str = "outputs/benchmark_summa
     df = df[np.isfinite(df["cost"])].copy()
 
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-    fig.suptitle("Quadruped Path Planning Benchmark: A* vs Theta* vs Bidirectional A*", fontsize=16, fontweight='bold')
+    fig.suptitle("Quadruped Path Planning Benchmark Comparison", fontsize=16, fontweight='bold')
 
     planner_order = ["A*", "Theta*", "Bidirectional A*"]
     found_planners = df["planner"].unique().tolist()
     planners = [p for p in planner_order if p in found_planners] + [p for p in found_planners if p not in planner_order]
-    
+
     colors = {"A*": "#1f77b4", "Theta*": "#ff7f0e", "Bidirectional A*": "#2ca02c"}
 
     # 1. Execution Time Comparison (Bar Chart)
     ax1 = axes[0, 0]
     time_grouped = df.groupby("planner")["time_sec"].mean().reindex(planners)
-    bars1 = ax1.bar(time_grouped.index, time_grouped.values, color=[colors.get(p, "gray") for p in time_grouped.index], alpha=0.85, edgecolor='black')
-    ax1.set_title("Average Execution Time (Lower is Better)")
+    bars1 = ax1.bar(time_grouped.index, time_grouped.values, color=[colors[p] for p in time_grouped.index], alpha=0.85, edgecolor='black')
+    ax1.set_title("Average Execution Time")
     ax1.set_ylabel("Time (seconds)")
     ax1.grid(axis='y', linestyle='--', alpha=0.7)
+    ax1.set_ylim(0, time_grouped.values.max() * 1.2)
     for bar in bars1:
         yval = bar.get_height()
         ax1.text(bar.get_x() + bar.get_width()/2.0, yval + 0.001, f"{yval:.4f}s", ha='center', va='bottom', fontsize=10, fontweight='bold')
@@ -75,8 +76,8 @@ def plot_summary_charts(csv_path: str, save_path: str = "outputs/benchmark_summa
     # 2. Path Cost Comparison (Bar Chart)
     ax2 = axes[0, 1]
     cost_grouped = df.groupby("planner")["cost"].mean().reindex(planners)
-    bars2 = ax2.bar(cost_grouped.index, cost_grouped.values, color=[colors.get(p, "gray") for p in cost_grouped.index], alpha=0.85, edgecolor='black')
-    ax2.set_title("Average Path Cost (Lower is Better - Theta* Shortcuts)")
+    bars2 = ax2.bar(cost_grouped.index, cost_grouped.values, color=[colors[p] for p in cost_grouped.index], alpha=0.85, edgecolor='black')
+    ax2.set_title("Average Path Cost")
     ax2.set_ylabel("Cost")
     ax2.grid(axis='y', linestyle='--', alpha=0.7)
     for bar in bars2:
@@ -95,7 +96,7 @@ def plot_summary_charts(csv_path: str, save_path: str = "outputs/benchmark_summa
     for idx, p_name in enumerate(planners):
         p_df = df[df["planner"] == p_name]
         mean_times = p_df.groupby("heuristic")["time_sec"].mean().reindex(heuristics).fillna(0)
-        ax3.bar(x + idx * width - width/2, mean_times, width, label=p_name, color=colors.get(p_name, "gray"), alpha=0.85, edgecolor='black')
+        ax3.bar(x + idx * width - width/2, mean_times, width, label=p_name, color=colors[p_name], alpha=0.85, edgecolor='black')
 
     ax3.set_title("Execution Time by Heuristic")
     ax3.set_xticks(x)
@@ -108,9 +109,9 @@ def plot_summary_charts(csv_path: str, save_path: str = "outputs/benchmark_summa
     ax4 = axes[1, 1]
     for p_name in planners:
         p_df = df[df["planner"] == p_name]
-        ax4.scatter(p_df["time_sec"], p_df["cost"], label=p_name, color=colors.get(p_name, "gray"), s=60, alpha=0.7, edgecolors='black')
+        ax4.scatter(p_df["time_sec"], p_df["cost"], label=p_name, color=colors[p_name], s=60, alpha=0.7, edgecolors='black')
 
-    ax4.set_title("Cost vs Time Trade-off Scatter")
+    ax4.set_title("Cost vs Time Trade-off")
     ax4.set_xlabel("Execution Time (seconds)")
     ax4.set_ylabel("Path Cost")
     ax4.legend()
