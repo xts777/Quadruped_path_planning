@@ -103,7 +103,7 @@ class AStarPlanner(BasePlanner):
                 continue
             closed_set.add(current)
             
-            # Goal reached judgment: If current is equal to (or sufficiently close to) goal_pos, the search ends
+            # Goal reached judgment
             if self._goal_reached(current, goal_pos, active_heuristic):
                 path = self._reconstruct_path(came_from, current, start_pos)
                 end_time = time.time()

@@ -1,7 +1,8 @@
 from terrain import TerrainMap
 from config import RobotConfig, CostFunctionWeight
 from cost_function import PathEvaluator
-from planners.astar_planner import AStarPlanner
+from planners import AStarPlanner, ThetaStarPlanner, BidirectionalAStarPlanner
+from planners.base_planner import BasePlanner
 from visualizer import plot_terrain_with_paths
 from coordinate_generator import (
     BenchmarkCase,
@@ -15,7 +16,7 @@ import csv
 
 
 @dataclass
-class HeuristicBenchmarkResult:
+class PlannerBenchmarkResult:
     path: list[tuple[float, float]]
     cost: float
     time: float
@@ -24,10 +25,11 @@ class HeuristicBenchmarkResult:
 @dataclass
 class BenchmarkRunResult:
     case: BenchmarkCase
-    heuristic_results: dict[str, HeuristicBenchmarkResult]
+    # key: f"{planner_name} ({heuristic_name})" -> PlannerBenchmarkResult
+    combo_results: dict[str, PlannerBenchmarkResult]
 
 
-def export_heuristic_benchmark_csv(
+def export_benchmark_csv(
     benchmark_runs: list[BenchmarkRunResult],
     output_dir: str = "outputs",
 ) -> tuple[Path, Path]:
@@ -38,14 +40,14 @@ def export_heuristic_benchmark_csv(
     output_path.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    summary_csv = output_path / f"heuristic_benchmark_summary_{timestamp}.csv"
-    path_csv = output_path / f"heuristic_benchmark_paths_{timestamp}.csv"
+    summary_csv = output_path / f"planner_benchmark_summary_{timestamp}.csv"
+    path_csv = output_path / f"planner_benchmark_paths_{timestamp}.csv"
 
     with summary_csv.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow([
             "case_name",
-            "heuristic_name",
+            "planner_heuristic_combo",
             "found",
             "steps",
             "cost",
@@ -57,10 +59,10 @@ def export_heuristic_benchmark_csv(
         ])
 
         for run_result in benchmark_runs:
-            for heuristic_name, result in run_result.heuristic_results.items():
+            for combo_name, result in run_result.combo_results.items():
                 writer.writerow([
                     run_result.case.case_name,
-                    heuristic_name,
+                    combo_name,
                     bool(result.path),
                     len(result.path),
                     result.cost,
@@ -73,89 +75,85 @@ def export_heuristic_benchmark_csv(
 
     with path_csv.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
-        writer.writerow(["case_name", "heuristic_name", "step_index", "x", "y"])
+        writer.writerow(["case_name", "planner_heuristic_combo", "step_index", "x", "y"])
 
         for run_result in benchmark_runs:
-            for heuristic_name, result in run_result.heuristic_results.items():
+            for combo_name, result in run_result.combo_results.items():
                 for step_index, (x, y) in enumerate(result.path):
-                    writer.writerow([run_result.case.case_name, heuristic_name, step_index, x, y])
+                    writer.writerow([run_result.case.case_name, combo_name, step_index, x, y])
 
     return summary_csv, path_csv
 
 
-def run_heuristic_benchmark(
-    planner: AStarPlanner,
-    start_pos: tuple[float, float],
-    goal_pos: tuple[float, float],
-    heuristic_names: list[str],
-) -> dict[str, HeuristicBenchmarkResult]:
-    """
-    Runs A* with multiple heuristics and collects the results.
-    """
-    results: dict[str, HeuristicBenchmarkResult] = {}
-
-    print("\n=== Heuristic Benchmark ===")
-    for heuristic_name in heuristic_names:
-        print(f"\nRunning heuristic: {heuristic_name}")
-        path, cost, exec_time = planner.plan(start_pos, goal_pos, heuristic=heuristic_name)
-
-        results[heuristic_name] = HeuristicBenchmarkResult(path=path, cost=cost, time=exec_time)
-
-        if path:
-            print(f"  Success: {len(path)} steps, cost={cost:.2f}, time={exec_time:.4f}s")
-        else:
-            print(f"  Failed: time={exec_time:.4f}s")
-
-    return results
-
-
 def run_benchmark_cases(
-    planner: AStarPlanner,
+    planners: dict[str, BasePlanner],
     benchmark_cases: list[BenchmarkCase],
     heuristic_names: list[str],
 ) -> list[BenchmarkRunResult]:
     """
-    Runs the benchmark suite across multiple coordinate cases.
+    Runs the benchmark suite across multiple planners and heuristics.
     """
     benchmark_runs: list[BenchmarkRunResult] = []
 
     for benchmark_case in benchmark_cases:
         print(f"\n=== Case: {benchmark_case.case_name} ===")
         print(f"Start: {benchmark_case.start_pos} -> Goal: {benchmark_case.goal_pos}")
-        heuristic_results = run_heuristic_benchmark(
-            planner,
-            benchmark_case.start_pos,
-            benchmark_case.goal_pos,
-            heuristic_names,
-        )
+        
+        combo_results: dict[str, PlannerBenchmarkResult] = {}
+
+        for planner_name, planner in planners.items():
+            print(f"\n  --- Planner: {planner_name} ---")
+            for heuristic_name in heuristic_names:
+                combo_label = f"{planner_name} ({heuristic_name})"
+                
+                # Check if planner accepts heuristic parameter
+                path, cost, exec_time = planner.plan(
+                    benchmark_case.start_pos,
+                    benchmark_case.goal_pos,
+                    heuristic=heuristic_name,
+                )
+
+                combo_results[combo_label] = PlannerBenchmarkResult(
+                    path=path, cost=cost, time=exec_time
+                )
+
+                if path:
+                    print(f"    {heuristic_name}: Success ({len(path)} steps, cost={cost:.2f}, time={exec_time:.4f}s)")
+                else:
+                    print(f"    {heuristic_name}: Failed (time={exec_time:.4f}s)")
+
         benchmark_runs.append(
-            BenchmarkRunResult(case=benchmark_case, heuristic_results=heuristic_results)
+            BenchmarkRunResult(case=benchmark_case, combo_results=combo_results)
         )
 
     return benchmark_runs
 
 
-def select_representative_path(
+def select_plot_paths_for_case(
     benchmark_runs: list[BenchmarkRunResult],
-    preferred_heuristic_order: list[str] | None = None,
-) -> tuple[str, list[tuple[float, float]]] | None:
+    target_case_name: str = "diagonal_long",
+    preferred_heuristics: list[str] | None = None,
+) -> dict[str, list[tuple[float, float]]]:
     """
-    Picks one representative path for plotting.
+    Selects clean, representative paths for plotting from a single target benchmark case.
+    This avoids overwhelming the 3D plot with hundreds of lines.
     """
-    preferred_heuristic_order = preferred_heuristic_order or ["octile", "euclidean", "manhattan"]
+    preferred_heuristics = preferred_heuristics or ["octile", "euclidean", "dijkstra"]
+    paths_to_plot: dict[str, list[tuple[float, float]]] = {}
 
-    for heuristic_name in preferred_heuristic_order:
-        for run_result in benchmark_runs:
-            result = run_result.heuristic_results.get(heuristic_name)
-            if result and result.path:
-                return f"{run_result.case.case_name}:{heuristic_name}", result.path
+    target_run = next((run for run in benchmark_runs if run.case.case_name == target_case_name), None)
+    if not target_run and benchmark_runs:
+        target_run = benchmark_runs[0]
 
-    for run_result in benchmark_runs:
-        for heuristic_name, result in run_result.heuristic_results.items():
-            if result.path:
-                return f"{run_result.case.case_name}:{heuristic_name}", result.path
+    if target_run:
+        for combo_name, result in target_run.combo_results.items():
+            # Filter for clean visualization (e.g. preferred heuristics)
+            if any(h_name in combo_name for h_name in preferred_heuristics):
+                if result.path:
+                    paths_to_plot[combo_name] = result.path
 
-    return None
+    return paths_to_plot
+
 
 def main():
     print("=== Quadruped Path Planning System ===")
@@ -166,7 +164,13 @@ def main():
     config = RobotConfig()
     weights = CostFunctionWeight()
     evaluator = PathEvaluator(terrain, config, weights)
-    planner = AStarPlanner(evaluator)
+
+    # Initialize all 3 planners
+    planners: dict[str, BasePlanner] = {
+        "A*": AStarPlanner(evaluator),
+        "Theta*": ThetaStarPlanner(evaluator),
+        "Bidirectional A*": BidirectionalAStarPlanner(evaluator),
+    }
 
     benchmark_cases = generate_benchmark_cases(terrain.width, terrain.height)
     benchmark_cases.extend(
@@ -186,40 +190,27 @@ def main():
         "weighted_euclidean:1.2",
     ]
 
-    print("\nStart A* Search...")
-    benchmark_runs = run_benchmark_cases(planner, benchmark_cases, heuristic_names)
+    print("\nStarting Multi-Planner Multi-Heuristic Benchmark...")
+    benchmark_runs = run_benchmark_cases(planners, benchmark_cases, heuristic_names)
 
-    print("\n=== Search Results ===")
-    paths_to_plot: dict[str, list[tuple[float, float]]] = {}
-    for run_result in benchmark_runs:
-        print(f"\nCase: {run_result.case.case_name}")
-        for heuristic_name, result in run_result.heuristic_results.items():
-            path = result.path
-            cost = result.cost
-            exec_time = result.time
-
-            if path:
-                print(
-                    f"{heuristic_name}: steps={len(path)}, cost={cost:.2f}, time={exec_time:.4f}s"
-                )
-                paths_to_plot[f"{run_result.case.case_name}:{heuristic_name}"] = path
-            else:
-                print(f"{heuristic_name}: path not found, time={exec_time:.4f}s")
-
-    summary_csv, path_csv = export_heuristic_benchmark_csv(benchmark_runs)
-
+    summary_csv, path_csv = export_benchmark_csv(benchmark_runs)
     print(f"\nCSV saved: {summary_csv}")
     print(f"CSV saved: {path_csv}")
 
-    representative = select_representative_path(benchmark_runs)
-    if representative:
-        label, path = representative
-        paths_to_plot[label] = path
+    # Select clean paths from a single representative case for beautiful visualization
+    target_case = "diagonal_long"
+    paths_to_plot = select_plot_paths_for_case(
+        benchmark_runs,
+        target_case_name=target_case,
+        preferred_heuristics=["octile", "dijkstra"],  # Compare Octile & Dijkstra across planners
+    )
 
     if paths_to_plot:
+        print(f"\nDisplaying 3D plot for case '{target_case}' ({len(paths_to_plot)} paths)...")
         plot_terrain_with_paths(terrain, paths_to_plot)
     else:
-        print("Path Not Found. (Constraints too strict or goal surrounded by obstacles)")
+        print("Path Not Found for plotting.")
+
 
 if __name__ == "__main__":
     main()
