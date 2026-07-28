@@ -1,5 +1,6 @@
 import time
 import heapq
+import math
 from planners.base_planner import BasePlanner
 from cost_function import PathEvaluator
 from planners.heuristics import Heuristic, OctileHeuristic, create_heuristic
@@ -37,7 +38,8 @@ class AStarPlanner(BasePlanner):
         """
         Returns True when the current node is close enough to the goal.
         """
-        return heuristic.estimate(current, goal, self.evaluator) < self.goal_tolerance
+        dist = math.hypot(goal[0] - current[0], goal[1] - current[1])
+        return dist < self.goal_tolerance
 
     def _reconstruct_path(
         self,
