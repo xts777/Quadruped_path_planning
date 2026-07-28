@@ -93,9 +93,8 @@ python -m venv .venv
 # Activate virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# Upgrade pip & install dependencies
-python -m pip install --upgrade pip
-pip install numpy matplotlib pandas noise
+# Install dependencies from requirements.txt
+pip install -r requirements.txt
 ```
 
 #### On Linux / macOS (Bash):
@@ -106,9 +105,8 @@ python3 -m venv .venv
 # Activate virtual environment
 source .venv/bin/activate
 
-# Upgrade pip & install dependencies
-pip install --upgrade pip
-pip install numpy matplotlib pandas noise
+# Install dependencies from requirements.txt
+pip install -r requirements.txt
 ```
 
 ---
